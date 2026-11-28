@@ -1,0 +1,1981 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>鋤大D (Big Two) — Joker House Rules Online</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #062c1e;
+      background-image: radial-gradient(circle at 50% 45%, #0d4a34 0%, #052217 100%);
+      color: #f8fafc;
+      user-select: none;
+      overflow-x: hidden;
+    }
+
+    /* Playing Card Styling */
+    .playing-card {
+      width: 68px;
+      height: 98px;
+      border-radius: 10px;
+      background: linear-gradient(145deg, #ffffff 0%, #f1f5f9 100%);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.8);
+      transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.18s ease;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 6px;
+      cursor: pointer;
+    }
+
+    @media (min-width: 640px) {
+      .playing-card {
+        width: 82px;
+        height: 118px;
+        padding: 8px;
+      }
+    }
+
+    .playing-card:hover {
+      transform: translateY(-8px);
+      box-shadow: 0 10px 18px rgba(0, 0, 0, 0.45);
+    }
+
+    .playing-card.selected {
+      transform: translateY(-22px);
+      box-shadow: 0 14px 24px rgba(250, 204, 21, 0.45), 0 0 0 2.5px #facc15;
+    }
+
+    .playing-card.table-card {
+      width: 62px;
+      height: 88px;
+      cursor: default;
+      transform: none !important;
+    }
+
+    @media (min-width: 640px) {
+      .playing-card.table-card {
+        width: 74px;
+        height: 106px;
+      }
+    }
+
+    .card-back {
+      width: 34px;
+      height: 48px;
+      border-radius: 6px;
+      background: repeating-linear-gradient(
+        45deg,
+        #991b1b,
+        #991b1b 5px,
+        #7f1d1d 5px,
+        #7f1d1d 10px
+      );
+      border: 2px solid #fca5a5;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4);
+    }
+
+    .joker-card-bg {
+      background: linear-gradient(135deg, #fefce8 0%, #fef08a 50%, #fde047 100%);
+      border: 1.5px solid #eab308;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.2);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.25);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+  <!-- Top Navigation Bar -->
+  <header class="w-full bg-black/40 backdrop-blur-md border-b border-white/10 px-4 py-3 flex flex-wrap items-center justify-between gap-2 z-30">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-amber-500 text-slate-950 font-extrabold flex items-center justify-center text-lg shadow-lg">
+        大D
+      </div>
+      <div>
+        <h1 class="font-bold text-base sm:text-lg leading-tight tracking-tight text-white">
+          鋤大D <span class="text-amber-400 font-semibold">Big Two</span>
+        </h1>
+        <p class="text-[11px] text-emerald-300/80">54-Card Joker Edition • 15-Card Handicap</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 sm:gap-3">
+      <div id="roomBadge" class="hidden items-center gap-2 bg-white/10 border border-white/15 px-3 py-1.5 rounded-xl text-xs">
+        <span class="text-emerald-300">Room:</span>
+        <span id="roomCodeDisplay" class="font-mono font-bold text-amber-300 tracking-wider">----</span>
+        <button id="copyRoomBtn" class="ml-1 px-2 py-0.5 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 rounded-md transition text-[11px] font-medium">
+          Copy
+        </button>
+      </div>
+
+      <button id="rulesBtn" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs sm:text-sm font-medium transition border border-white/10">
+        📜 Rules
+      </button>
+      <button id="historyBtn" class="hidden px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 text-xs sm:text-sm font-medium transition border border-amber-500/30">
+        📊 History
+      </button>
+      <button id="leaveRoomBtn" class="hidden px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 text-xs sm:text-sm font-medium transition border border-rose-500/30">
+        Leave
+      </button>
+    </div>
+  </header>
+
+  <!-- Toast / Status Notification Banner -->
+  <div id="toastBanner" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-300 opacity-0 -translate-y-3">
+    <div id="toastText" class="px-4 py-2 rounded-full bg-slate-900/95 border border-amber-400/50 text-amber-200 text-xs sm:text-sm font-semibold shadow-2xl">
+      Notification
+    </div>
+  </div>
+
+  <!-- LOBBY VIEW -->
+  <main id="lobbyView" class="flex-1 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-slate-900/80 backdrop-blur-xl border border-white/15 rounded-3xl p-6 sm:p-8 shadow-2xl">
+      <div class="text-center mb-6">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-semibold mb-3">
+          🃏 2 Wild Jokers • Online 4-Player Table
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-white">Join or Create Table</h2>
+        <p class="text-slate-400 text-sm mt-1">Play online with 4 friends or fill empty seats with smart AI bots.</p>
+      </div>
+
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Your Display Name</label>
+          <input id="playerNameInput" type="text" maxlength="16" placeholder="e.g. KingOfSpades"
+            class="w-full px-4 py-3 rounded-2xl bg-black/40 border border-white/15 text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 transition" />
+        </div>
+
+        <button id="createRoomBtn"
+          class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-bold text-base shadow-lg shadow-amber-500/20 transition transform active:scale-[0.99]">
+          Create New 4-Player Table
+        </button>
+
+        <div class="relative flex py-2 items-center">
+          <div class="flex-grow border-t border-white/10"></div>
+          <span class="flex-shrink mx-3 text-xs text-slate-500 uppercase font-semibold">Or Join Existing Room</span>
+          <div class="flex-grow border-t border-white/10"></div>
+        </div>
+
+        <div class="flex gap-2">
+          <input id="joinCodeInput" type="text" maxlength="6" placeholder="ROOM CODE"
+            class="flex-1 px-4 py-3 rounded-2xl bg-black/40 border border-white/15 text-white font-mono uppercase tracking-widest placeholder-slate-500 focus:outline-none focus:border-emerald-400 transition" />
+          <button id="joinRoomBtn"
+            class="px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition shadow-lg">
+            Join
+          </button>
+        </div>
+      </div>
+
+      <div id="authStatus" class="mt-5 text-center text-xs text-slate-400">
+        Connecting to online lobby...
+      </div>
+    </div>
+  </main>
+
+  <!-- WAITING ROOM VIEW -->
+  <section id="waitingView" class="hidden flex-1 flex items-center justify-center p-4">
+    <div class="w-full max-w-lg bg-slate-900/85 backdrop-blur-xl border border-white/15 rounded-3xl p-6 sm:p-8 shadow-2xl">
+      <div class="flex items-center justify-between mb-6">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Waiting for Players</span>
+          <h2 class="text-2xl font-extrabold text-white mt-0.5">Room <span id="waitingRoomCode" class="font-mono text-amber-400">------</span></h2>
+        </div>
+        <button id="copyInviteBtn" class="px-4 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-xs font-bold transition">
+          📋 Copy Room Code
+        </button>
+      </div>
+
+      <div id="seatList" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
+        <!-- Seats populated dynamically -->
+      </div>
+
+      <div class="space-y-3">
+        <button id="fillBotsBtn" class="hidden w-full py-3 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 text-emerald-300 font-semibold text-sm transition">
+          🤖 Fill Empty Seats with AI Bots
+        </button>
+        <button id="startGameBtn" disabled
+          class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 disabled:opacity-40 disabled:cursor-not-allowed hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-base shadow-lg transition">
+          Start Round 1 (Need 4 Players)
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- GAME TABLE VIEW -->
+  <section id="gameView" class="hidden flex-1 flex flex-col justify-between p-2 sm:p-4 max-w-7xl w-full mx-auto relative">
+
+    <!-- Round & Scoreboard Bar -->
+    <div class="flex flex-wrap items-center justify-between gap-2 bg-black/30 border border-white/10 rounded-2xl px-3 py-2 text-xs">
+      <div class="flex items-center gap-3">
+        <span class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 font-bold" id="roundIndicator">Round 1</span>
+        <span class="text-slate-300 hidden sm:inline" id="handicapInfo">Standard 13-card deal (2 cards set aside)</span>
+      </div>
+      <div id="miniScoreboard" class="flex flex-wrap items-center gap-3">
+        <!-- Cumulative player scores -->
+      </div>
+    </div>
+
+    <!-- Opponents Layout (Top + Left + Right) -->
+    <div class="grid grid-cols-3 items-center my-2 sm:my-3 gap-2">
+      <!-- Left Opponent (Relative Seat +1) -->
+      <div id="seatLeft" class="flex flex-col items-start sm:items-center justify-center bg-black/25 border border-white/10 rounded-2xl p-2.5 sm:p-3 transition-all">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Top Opponent (Relative Seat +2) -->
+      <div id="seatTop" class="flex flex-col items-center justify-center bg-black/25 border border-white/10 rounded-2xl p-2.5 sm:p-3 transition-all">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Right Opponent (Relative Seat +3) -->
+      <div id="seatRight" class="flex flex-col items-end sm:items-center justify-center bg-black/25 border border-white/10 rounded-2xl p-2.5 sm:p-3 transition-all">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+
+    <!-- Center Table Area (Current Trick / Played Hand) -->
+    <div class="flex-1 flex flex-col items-center justify-center min-h-[175px] sm:min-h-[210px] my-1 rounded-3xl bg-emerald-950/50 border-2 border-emerald-400/20 shadow-inner p-4 relative">
+      <div id="turnBanner" class="mb-2 px-4 py-1 rounded-full bg-black/40 border border-white/10 text-xs sm:text-sm font-semibold text-amber-300">
+        Waiting for turn...
+      </div>
+
+      <div id="tableCardsContainer" class="flex items-center justify-center gap-1.5 sm:gap-2 min-h-[96px] sm:min-h-[112px] flex-wrap">
+        <span class="text-emerald-400/50 text-sm italic">Table is clear — Lead any valid hand</span>
+      </div>
+
+      <div id="lastPlayedMeta" class="mt-2 text-xs text-emerald-200/80 font-medium text-center">
+        <!-- Shows who played what combo -->
+      </div>
+    </div>
+
+    <!-- Player Controls & Hand Area -->
+    <div class="mt-2 bg-black/35 backdrop-blur-md border border-white/15 rounded-3xl p-3 sm:p-4">
+      <!-- Action Buttons -->
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2">
+          <div id="mySeatBadge" class="px-3 py-1 rounded-xl bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-xs font-bold">
+            You
+          </div>
+          <span id="selectionPreview" class="text-xs text-amber-300 font-medium">
+            Select cards to play
+          </span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="sortRankBtn" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold transition">
+            Sort Rank
+          </button>
+          <button id="sortSuitBtn" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold transition">
+            Sort Suit
+          </button>
+          <button id="clearSelectBtn" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold transition">
+            Clear
+          </button>
+          <button id="passBtn" disabled
+            class="px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-xs sm:text-sm transition">
+            Pass
+          </button>
+          <button id="playBtn" disabled
+            class="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg transition">
+            Play Cards
+          </button>
+        </div>
+      </div>
+
+      <!-- My Hand Cards -->
+      <div id="myHandContainer" class="flex items-end justify-center pt-5 pb-1 px-2 overflow-x-auto min-h-[128px] sm:min-h-[146px]">
+        <!-- Cards rendered dynamically -->
+      </div>
+    </div>
+  </section>
+
+  <!-- ROUND OVER / SCORING MODAL -->
+  <div id="roundModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl bg-slate-900 border border-amber-500/30 rounded-3xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="text-center mb-5">
+        <span class="px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold uppercase tracking-wider">Round Complete</span>
+        <h3 id="roundWinnerTitle" class="text-2xl sm:text-3xl font-extrabold text-white mt-2">Winner!</h3>
+        <p id="nextHandicapNote" class="text-xs sm:text-sm text-emerald-300 mt-1"></p>
+      </div>
+
+      <div id="roundBreakdownList" class="space-y-3 mb-6">
+        <!-- Detailed 3-step penalty breakdown per player -->
+      </div>
+
+      <div class="flex justify-end gap-3">
+        <button id="nextRoundBtn" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-extrabold text-base shadow-lg transition">
+          Deal Next Round
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCORE HISTORY MODAL -->
+  <div id="historyModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-3xl bg-slate-900 border border-amber-500/30 rounded-3xl p-6 shadow-2xl max-h-[88vh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3 mb-4">
+        <div>
+          <h3 class="text-xl font-extrabold text-amber-400">📊 Match Score History</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Round-by-round points, cumulative totals & penalty multipliers</p>
+        </div>
+        <button id="closeHistoryBtn" class="px-3 py-1 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-bold">✕</button>
+      </div>
+
+      <!-- Cumulative Standings Summary -->
+      <div id="historyStandings" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-4">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Round-by-Round Ledger -->
+      <div id="historyList" class="flex-1 overflow-y-auto space-y-3 pr-1">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- RULES MODAL -->
+  <div id="rulesModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl bg-slate-900 border border-white/15 rounded-3xl p-6 shadow-2xl max-h-[85vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3 mb-4">
+        <h3 class="text-xl font-extrabold text-amber-400">📜 鋤大D House Rules Summary</h3>
+        <button id="closeRulesBtn" class="px-3 py-1 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-bold">✕</button>
+      </div>
+      <div class="space-y-4 text-xs sm:text-sm text-slate-300 leading-relaxed">
+        <div>
+          <h4 class="font-bold text-white mb-1">1. Deck & Wild Jokers (54 Cards)</h4>
+          <p>Ranks: <strong class="text-amber-300">3 &lt; 4 &lt; ... &lt; K &lt; A &lt; 2</strong>. Suits: <strong class="text-amber-300">♦ &lt; ♣ &lt; ♥ &lt; ♠</strong>. Both Jokers are wild (3–2, any suit) in Pairs, Trips, and 5-card hands, but <strong>cannot be played as a single card</strong>. Natural hands beat Joker-assisted ties.</p>
+        </div>
+        <div>
+          <h4 class="font-bold text-white mb-1">2. Dealing, Opening & 頂大 (Last-Card Protection)</h4>
+          <p><strong>Round 1:</strong> 13 cards each (2 cards set aside); holder of lowest card (3♦) leads and must include it.<br/>
+          <strong>Round 2+:</strong> Previous round's <strong>winner leads freely</strong> (any valid combo). The biggest loser (most cards left) gets <strong>15 cards</strong>; others get 13.<br/>
+          <strong>頂大 Rule:</strong> When the next player has <strong>1 card left</strong>, you must either play a multi-card combo or your <strong>highest single card</strong>.</p>
+        </div>
+        <div>
+          <h4 class="font-bold text-white mb-1">3. 3-Step Cumulative Penalty Scoring</h4>
+          <ul class="list-disc pl-5 space-y-1">
+            <li><strong>Step 1 (Base):</strong> 1–7 cards = 1 pt/card; 8–9 cards = 2 pts/card; 10–12 cards = 3 pts/card; 13+ cards (炒底) = 4 pts/card.</li>
+            <li><strong>Step 2 (2s & Jokers):</strong> Every unplayed <strong>2</strong> and <strong>Joker</strong> doubles your total penalty individually ($\times 2^n$).</li>
+            <li><strong>Step 3 (Natural Power Hands):</strong> Holding an unplayed <strong>natural</strong> (no Jokers) <strong>Four of a Kind</strong> or <strong>Straight Flush</strong> doubles your total penalty an extra time ($\times 2$).</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase & Game Logic -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // --- Firebase Configuration & Initialization ---
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'big-two-joker-edition';
+    const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+    let app = null;
+    let auth = null;
+    let db = null;
+    let currentUser = null;
+    let offlineMode = false;
+
+    if (firebaseConfig) {
+      app = initializeApp(firebaseConfig);
+      auth = getAuth(app);
+      db = getFirestore(app);
+    } else {
+      offlineMode = true;
+    }
+
+    // --- Constants & Card Definitions ---
+    // Ranks: 3=0 ... A=11, 2=12; Jokers have rank 13
+    const RANK_NAMES = ['3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A', '2'];
+    const SUIT_SYMBOLS = ['♦', '♣', '♥', '♠']; // 0: Diamonds, 1: Clubs, 2: Hearts, 3: Spades
+    const COMBO_NAMES = {
+      1: 'Single',
+      2: 'Pair',
+      3: 'Three of a Kind',
+      51: 'Straight (蛇)',
+      52: 'Flush (花)',
+      53: 'Full House (夫盧)',
+      54: 'Four of a Kind (四條)',
+      55: 'Straight Flush (同花順)'
+    };
+
+    // --- Local Client State ---
+    let currentRoomId = null;
+    let roomUnsubscribe = null;
+    let localRoomState = null; // Used when in offline fallback or mirror of Firestore doc
+    let selectedCardIds = new Set();
+    let sortMode = 'rank'; // 'rank' | 'suit'
+    let botTimer = null;
+
+    // --- DOM Elements ---
+    const lobbyView = document.getElementById('lobbyView');
+    const waitingView = document.getElementById('waitingView');
+    const gameView = document.getElementById('gameView');
+    const authStatus = document.getElementById('authStatus');
+    const playerNameInput = document.getElementById('playerNameInput');
+    const joinCodeInput = document.getElementById('joinCodeInput');
+    const roomBadge = document.getElementById('roomBadge');
+    const roomCodeDisplay = document.getElementById('roomCodeDisplay');
+    const historyBtn = document.getElementById('historyBtn');
+    const leaveRoomBtn = document.getElementById('leaveRoomBtn');
+
+    // --- Toast Helper ---
+    let toastTimeout = null;
+    function showToast(msg) {
+      const banner = document.getElementById('toastBanner');
+      const text = document.getElementById('toastText');
+      text.textContent = msg;
+      banner.classList.remove('opacity-0', '-translate-y-3');
+      banner.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        banner.classList.remove('opacity-100', 'translate-y-0');
+        banner.classList.add('opacity-0', '-translate-y-3');
+      }, 3000);
+    }
+
+    // --- Authentication Setup (RULE 3) ---
+    async function initAuth() {
+      if (offlineMode) {
+        currentUser = { uid: 'local-' + Math.random().toString(36).slice(2, 9) };
+        authStatus.textContent = 'Ready (Local / Bot Mode)';
+        return;
+      }
+      try {
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+      } catch (err) {
+        console.error('Auth error:', err);
+        offlineMode = true;
+        currentUser = { uid: 'local-' + Math.random().toString(36).slice(2, 9) };
+        authStatus.textContent = 'Ready (Offline Fallback Mode)';
+      }
+    }
+
+    if (!offlineMode) {
+      onAuthStateChanged(auth, (user) => {
+        if (user) {
+          currentUser = user;
+          authStatus.textContent = `Connected • ID: ${user.uid.slice(0, 8)}...`;
+        }
+      });
+    }
+    initAuth();
+
+    // --- Deck & Card Helpers ---
+    function create54Deck() {
+      const deck = [];
+      for (let r = 0; r < 13; r++) {
+        for (let s = 0; s < 4; s++) {
+          deck.push({
+            id: `${r}-${s}`,
+            rank: r,
+            suit: s,
+            isJoker: false,
+            label: `${RANK_NAMES[r]}${SUIT_SYMBOLS[s]}`
+          });
+        }
+      }
+      deck.push({ id: 'J1', rank: 13, suit: 4, isJoker: true, label: 'JOKER (Red)' });
+      deck.push({ id: 'J2', rank: 13, suit: 4, isJoker: true, label: 'JOKER (Black)' });
+      return deck;
+    }
+
+    function shuffle(array) {
+      const arr = [...array];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function sortCards(cards, mode = 'rank') {
+      return [...cards].sort((a, b) => {
+        if (a.isJoker && b.isJoker) return a.id.localeCompare(b.id);
+        if (a.isJoker) return 1;
+        if (b.isJoker) return -1;
+        if (mode === 'suit') {
+          if (a.suit !== b.suit) return a.suit - b.suit;
+          return a.rank - b.rank;
+        } else {
+          if (a.rank !== b.rank) return a.rank - b.rank;
+          return a.suit - b.suit;
+        }
+      });
+    }
+
+    // --- Hand Evaluation Engine (Supports Wild Jokers) ---
+    // Returns null if invalid, or:
+    // { count, category, categoryName, primaryRank, primarySuit, isNatural, scoreKey }
+    function evaluateHand(cards) {
+      const n = cards.length;
+      if (![1, 2, 3, 5].includes(n)) return null;
+
+      const jokers = cards.filter(c => c.isJoker);
+      const normals = cards.filter(c => !c.isJoker);
+      const jCount = jokers.length;
+      const isNatural = jCount === 0;
+
+      // 1. SINGLE
+      if (n === 1) {
+        if (jCount > 0) return null; // Jokers are invalid in single
+        const c = normals[0];
+        return {
+          count: 1,
+          category: 1,
+          categoryName: 'Single',
+          primaryRank: c.rank,
+          primarySuit: c.suit,
+          isNatural: true
+        };
+      }
+
+      // 2. PAIR
+      if (n === 2) {
+        if (jCount === 2) {
+          // Two Jokers can act as Pair of 2s (2♠ + 2♥)
+          return {
+            count: 2,
+            category: 2,
+            categoryName: 'Pair of 2s (Wild)',
+            primaryRank: 12,
+            primarySuit: 3,
+            isNatural: false
+          };
+        }
+        if (jCount === 1) {
+          const c = normals[0];
+          // Joker takes highest remaining suit of that rank
+          const bestSuit = c.suit === 3 ? 2 : 3;
+          return {
+            count: 2,
+            category: 2,
+            categoryName: `Pair of ${RANK_NAMES[c.rank]}s`,
+            primaryRank: c.rank,
+            primarySuit: Math.max(c.suit, bestSuit),
+            isNatural: false
+          };
+        }
+        if (normals[0].rank === normals[1].rank) {
+          return {
+            count: 2,
+            category: 2,
+            categoryName: `Pair of ${RANK_NAMES[normals[0].rank]}s`,
+            primaryRank: normals[0].rank,
+            primarySuit: Math.max(normals[0].suit, normals[1].suit),
+            isNatural: true
+          };
+        }
+        return null;
+      }
+
+      // 3. THREE OF A KIND
+      if (n === 3) {
+        const distinctRanks = [...new Set(normals.map(c => c.rank))];
+        if (distinctRanks.length === 1) {
+          const r = distinctRanks[0];
+          const maxSuit = isNatural ? Math.max(...normals.map(c => c.suit)) : 3;
+          return {
+            count: 3,
+            category: 3,
+            categoryName: `Three ${RANK_NAMES[r]}s`,
+            primaryRank: r,
+            primarySuit: maxSuit,
+            isNatural
+          };
+        }
+        return null;
+      }
+
+      // 5. FIVE-CARD HANDS
+      if (n === 5) {
+        const rankCounts = {};
+        normals.forEach(c => { rankCounts[c.rank] = (rankCounts[c.rank] || 0) + 1; });
+        const uniqueRanks = Object.keys(rankCounts).map(Number);
+
+        // Check Flush possibility (all normal cards share the same suit)
+        const suits = new Set(normals.map(c => c.suit));
+        const isFlushPossible = suits.size <= 1;
+        const flushSuit = suits.size === 1 ? [...suits][0] : 3;
+
+        // Helper: Check Straight possibility
+        // Standard Big Two straights: A-2-3-4-5 (lowest, top=3 i.e. '5' or rank 2), 2-3-4-5-6 (rank 3 i.e. '6'), ..., 10-J-Q-K-A (highest, rank 11 i.e. 'A')
+        // Let's define valid 5-card consecutive sequences in Big Two rank indices:
+        // Ranks: 0:'3', 1:'4', 2:'5', 3:'6', 4:'7', 5:'8', 6:'9', 7:'10', 8:'J', 9:'Q', 10:'K', 11:'A', 12:'2'
+        const straightSequences = [
+          { seq: [11, 12, 0, 1, 2], strength: 0, label: 'A-2-3-4-5' },
+          { seq: [12, 0, 1, 2, 3], strength: 1, label: '2-3-4-5-6' },
+          { seq: [0, 1, 2, 3, 4], strength: 2, label: '3-4-5-6-7' },
+          { seq: [1, 2, 3, 4, 5], strength: 3, label: '4-5-6-7-8' },
+          { seq: [2, 3, 4, 5, 6], strength: 4, label: '5-6-7-8-9' },
+          { seq: [3, 4, 5, 6, 7], strength: 5, label: '6-7-8-9-10' },
+          { seq: [4, 5, 6, 7, 8], strength: 6, label: '7-8-9-10-J' },
+          { seq: [5, 6, 7, 8, 9], strength: 7, label: '8-9-10-J-Q' },
+          { seq: [6, 7, 8, 9, 10], strength: 8, label: '9-10-J-Q-K' },
+          { seq: [7, 8, 9, 10, 11], strength: 9, label: '10-J-Q-K-A' }
+        ];
+
+        let bestStraight = null;
+        if (uniqueRanks.length === normals.length) {
+          // No duplicate ranks among normal cards
+          for (let i = straightSequences.length - 1; i >= 0; i--) {
+            const candidate = straightSequences[i];
+            if (uniqueRanks.every(r => candidate.seq.includes(r))) {
+              bestStraight = candidate;
+              break;
+            }
+          }
+        }
+
+        // 55: STRAIGHT FLUSH
+        if (isFlushPossible && bestStraight) {
+          // Determine top card suit for tie-breaking
+          const topRankInSeq = bestStraight.seq[4];
+          const topNormal = normals.find(c => c.rank === topRankInSeq);
+          const topSuit = topNormal ? topNormal.suit : flushSuit;
+          return {
+            count: 5,
+            category: 55,
+            categoryName: `Straight Flush (${bestStraight.label})`,
+            primaryRank: bestStraight.strength,
+            primarySuit: topSuit,
+            isNatural
+          };
+        }
+
+        // 54: FOUR OF A KIND (4 of same rank + 1 kicker)
+        for (let r = 12; r >= 0; r--) {
+          const countOfR = rankCounts[r] || 0;
+          if (countOfR + jCount >= 4 && countOfR >= 1) {
+            return {
+              count: 5,
+              category: 54,
+              categoryName: `Four of a Kind (${RANK_NAMES[r]}s)`,
+              primaryRank: r,
+              primarySuit: 3,
+              isNatural
+            };
+          }
+        }
+
+        // 53: FULL HOUSE (3 of one rank + 2 of another rank)
+        if (uniqueRanks.length === 2) {
+          const [r1, r2] = uniqueRanks.sort((a, b) => b - a);
+          const c1 = rankCounts[r1];
+          const c2 = rankCounts[r2];
+          // Check if r1 can be trips and r2 pair
+          if (c1 + jCount >= 3 && c2 >= 1 && (c1 + c2 + jCount === 5)) {
+            return {
+              count: 5,
+              category: 53,
+              categoryName: `Full House (${RANK_NAMES[r1]}s full)`,
+              primaryRank: r1,
+              primarySuit: 3,
+              isNatural
+            };
+          }
+          if (c2 + jCount >= 3 && c1 >= 1 && (c1 + c2 + jCount === 5)) {
+            return {
+              count: 5,
+              category: 53,
+              categoryName: `Full House (${RANK_NAMES[r2]}s full)`,
+              primaryRank: r2,
+              primarySuit: 3,
+              isNatural
+            };
+          }
+        }
+
+        // 52: FLUSH
+        if (isFlushPossible) {
+          // Highest rank in flush (if Joker present, can act as 2 of that suit unless 2 of that suit already in hand)
+          let maxRank = Math.max(...normals.map(c => c.rank));
+          if (jCount > 0) {
+            const existingRanks = new Set(normals.map(c => c.rank));
+            for (let r = 12; r >= 0; r--) {
+              if (!existingRanks.has(r)) {
+                maxRank = Math.max(maxRank, r);
+                break;
+              }
+            }
+          }
+          return {
+            count: 5,
+            category: 52,
+            categoryName: `Flush (${SUIT_SYMBOLS[flushSuit]})`,
+            primaryRank: maxRank,
+            primarySuit: flushSuit,
+            isNatural
+          };
+        }
+
+        // 51: STRAIGHT
+        if (bestStraight) {
+          const topRankInSeq = bestStraight.seq[4];
+          const topNormal = normals.find(c => c.rank === topRankInSeq);
+          const topSuit = topNormal ? topNormal.suit : 3;
+          return {
+            count: 5,
+            category: 51,
+            categoryName: `Straight (${bestStraight.label})`,
+            primaryRank: bestStraight.strength,
+            primarySuit: topSuit,
+            isNatural
+          };
+        }
+      }
+
+      return null;
+    }
+
+    // Compare candidate hand against current table hand
+    function canBeat(candidateEval, tableEval) {
+      if (!candidateEval) return false;
+      if (!tableEval) return true; // Leading freely
+      if (candidateEval.count !== tableEval.count) return false;
+
+      if (candidateEval.category !== tableEval.category) {
+        return candidateEval.category > tableEval.category;
+      }
+      if (candidateEval.primaryRank !== tableEval.primaryRank) {
+        return candidateEval.primaryRank > tableEval.primaryRank;
+      }
+      if (candidateEval.primarySuit !== tableEval.primarySuit) {
+        return candidateEval.primarySuit > tableEval.primarySuit;
+      }
+      // Natural hand beats Joker-assisted hand on exact tie
+      return candidateEval.isNatural && !tableEval.isNatural;
+    }
+
+    // --- Penalty & Natural Power-Hand Detection (Step 1, Step 2, Step 3) ---
+    function hasNaturalPowerHand(cards) {
+      const normals = cards.filter(c => !c.isJoker);
+      if (normals.length < 4) return false;
+
+      // 1. Check natural Four of a Kind
+      const rankCounts = {};
+      normals.forEach(c => { rankCounts[c.rank] = (rankCounts[c.rank] || 0) + 1; });
+      if (Object.values(rankCounts).some(cnt => cnt >= 4)) {
+        return 'Four of a Kind (四條)';
+      }
+
+      // 2. Check natural Straight Flush (5 consecutive cards of same suit)
+      if (normals.length >= 5) {
+        const bySuit = [[], [], [], []];
+        normals.forEach(c => bySuit[c.suit].push(c.rank));
+        const straightSeqs = [
+          [11, 12, 0, 1, 2],
+          [12, 0, 1, 2, 3],
+          [0, 1, 2, 3, 4],
+          [1, 2, 3, 4, 5],
+          [2, 3, 4, 5, 6],
+          [3, 4, 5, 6, 7],
+          [4, 5, 6, 7, 8],
+          [5, 6, 7, 8, 9],
+          [6, 7, 8, 9, 10],
+          [7, 8, 9, 10, 11]
+        ];
+        for (let s = 0; s < 4; s++) {
+          if (bySuit[s].length >= 5) {
+            const suitRanks = new Set(bySuit[s]);
+            for (const seq of straightSeqs) {
+              if (seq.every(r => suitRanks.has(r))) {
+                return 'Straight Flush (同花順)';
+              }
+            }
+          }
+        }
+      }
+      return null;
+    }
+
+    function calculatePlayerPenalty(hand) {
+      const count = hand.length;
+      if (count === 0) {
+        return {
+          cardsLeft: 0,
+          baseRate: 0,
+          baseScore: 0,
+          twosCount: 0,
+          jokersCount: 0,
+          powerHand: null,
+          totalMultiplier: 1,
+          finalPenalty: 0
+        };
+      }
+
+      // Step 1: Base Card Count
+      let baseRate = 1;
+      if (count >= 13) baseRate = 4;
+      else if (count >= 10) baseRate = 3;
+      else if (count >= 8) baseRate = 2;
+      const baseScore = count * baseRate;
+
+      // Step 2: Cumulative "2" & Joker Multipliers
+      const twosCount = hand.filter(c => !c.isJoker && c.rank === 12).length;
+      const jokersCount = hand.filter(c => c.isJoker).length;
+      const penaltyCardCount = twosCount + jokersCount;
+      let totalMultiplier = Math.pow(2, penaltyCardCount);
+
+      // Step 3: Unplayed Natural Four of a Kind / Straight Flush
+      const powerHand = hasNaturalPowerHand(hand);
+      if (powerHand) {
+        totalMultiplier *= 2;
+      }
+
+      const finalPenalty = baseScore * totalMultiplier;
+
+      return {
+        cardsLeft: count,
+        baseRate,
+        baseScore,
+        twosCount,
+        jokersCount,
+        powerHand,
+        totalMultiplier,
+        finalPenalty
+      };
+    }
+
+    // --- Dealing Logic (13 cards Round 1; 15 cards to Biggest Loser from Round 2+) ---
+    function dealNewRound(players, roundNumber, previousLoserSeat, previousWinnerSeat = null) {
+      const deck = shuffle(create54Deck());
+      const hands = [[], [], [], []];
+
+      if (roundNumber === 1 || previousLoserSeat === null || previousLoserSeat === undefined) {
+        // Round 1: 13 cards each, 2 cards left out
+        for (let p = 0; p < 4; p++) {
+          hands[p] = sortCards(deck.slice(p * 13, (p + 1) * 13), 'rank');
+        }
+      } else {
+        // Round 2+: Biggest loser gets 15 cards, other 3 players get 13 cards
+        let cursor = 0;
+        for (let p = 0; p < 4; p++) {
+          const dealCount = (p === previousLoserSeat) ? 15 : 13;
+          hands[p] = sortCards(deck.slice(cursor, cursor + dealCount), 'rank');
+          cursor += dealCount;
+        }
+      }
+
+      // Round 1: Holder of lowest card (3♦, or next lowest if 3♦ was set aside) starts and must include it.
+      // Round 2+: Winner of the previous round starts with free control (no 3♦ requirement).
+      if (roundNumber > 1 && previousWinnerSeat !== null && previousWinnerSeat !== undefined) {
+        return {
+          hands,
+          starterSeat: previousWinnerSeat,
+          requiredFirstCardId: null
+        };
+      }
+
+      let starterSeat = 0;
+      let lowestKey = 9999;
+      for (let p = 0; p < 4; p++) {
+        for (const c of hands[p]) {
+          if (!c.isJoker) {
+            const key = c.rank * 10 + c.suit;
+            if (key < lowestKey) {
+              lowestKey = key;
+              starterSeat = p;
+            }
+          }
+        }
+      }
+
+      const lowestCardObj = hands[starterSeat].find(c => !c.isJoker && (c.rank * 10 + c.suit) === lowestKey);
+
+      return {
+        hands,
+        starterSeat,
+        requiredFirstCardId: lowestCardObj ? lowestCardObj.id : null
+      };
+    }
+
+    // --- Last-Card Protection (頂大 / Blocking Rule) Helper ---
+    // Returns the ID of the highest single standard card in `hand` if the next player has 1 card left; otherwise null.
+    function getRequiredBlockingSingleId(state, seat) {
+      const nextSeat = (seat + 1) % 4;
+      const nextHand = state.hands[String(nextSeat)] || [];
+      if (nextHand.length !== 1) return null;
+
+      const myHand = state.hands[String(seat)] || [];
+      const singles = myHand.filter(c => !c.isJoker);
+      if (singles.length === 0) return null;
+
+      let best = singles[0];
+      for (const c of singles) {
+        if (c.rank > best.rank || (c.rank === best.rank && c.suit > best.suit)) {
+          best = c;
+        }
+      }
+      return best.id;
+    }
+
+    // --- Room Management (Firestore + Offline Fallback) ---
+    function generateRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
+
+    function getRoomDocRef(code) {
+      return doc(db, 'artifacts', appId, 'public', 'data', 'rooms', code);
+    }
+
+    async function saveRoomState(code, newState) {
+      localRoomState = newState;
+      if (offlineMode) {
+        renderState(newState);
+        scheduleBotIfNeeded(newState);
+        return;
+      }
+      await setDoc(getRoomDocRef(code), newState);
+    }
+
+    async function patchRoomState(code, updates) {
+      if (offlineMode) {
+        localRoomState = { ...localRoomState, ...updates };
+        renderState(localRoomState);
+        scheduleBotIfNeeded(localRoomState);
+        return;
+      }
+      await updateDoc(getRoomDocRef(code), updates);
+    }
+
+    async function createRoom() {
+      const name = playerNameInput.value.trim() || `Player_${currentUser.uid.slice(0, 4)}`;
+      const code = generateRoomCode();
+      currentRoomId = code;
+
+      const initialState = {
+        roomId: code,
+        hostId: currentUser.uid,
+        status: 'waiting', // 'waiting' | 'playing' | 'round_end'
+        roundNumber: 1,
+        handicapSeat: null,
+        players: [
+          { seat: 0, uid: currentUser.uid, name, isBot: false, totalScore: 0 },
+          null,
+          null,
+          null
+        ],
+        hands: { '0': [], '1': [], '2': [], '3': [] },
+        currentTurn: 0,
+        lastPlay: null, // { seat, cards, eval }
+        passCount: 0,
+        isFirstPlayOfRound: true,
+        requiredFirstCardId: null,
+        lastRoundSummary: null,
+        scoreHistory: [],
+        updatedAt: Date.now()
+      };
+
+      await saveRoomState(code, initialState);
+      subscribeToRoom(code);
+    }
+
+    async function joinRoom() {
+      const code = joinCodeInput.value.trim().toUpperCase();
+      if (code.length < 4) {
+        showToast('Please enter a valid 6-character Room Code.');
+        return;
+      }
+      const name = playerNameInput.value.trim() || `Player_${currentUser.uid.slice(0, 4)}`;
+
+      if (offlineMode) {
+        showToast('Offline mode active — click "Create New 4-Player Table" to play with bots!');
+        return;
+      }
+
+      try {
+        const snap = await getDoc(getRoomDocRef(code));
+        if (!snap.exists()) {
+          showToast('Room not found! Check the code and try again.');
+          return;
+        }
+        const data = snap.data();
+
+        // Check if already seated
+        const existing = data.players.find(p => p && p.uid === currentUser.uid);
+        if (!existing) {
+          const emptySeat = data.players.findIndex(p => p === null);
+          if (emptySeat === -1) {
+            showToast('This room is already full (4/4 players).');
+            return;
+          }
+          const updatedPlayers = [...data.players];
+          updatedPlayers[emptySeat] = {
+            seat: emptySeat,
+            uid: currentUser.uid,
+            name,
+            isBot: false,
+            totalScore: 0
+          };
+          await updateDoc(getRoomDocRef(code), { players: updatedPlayers });
+        }
+
+        currentRoomId = code;
+        subscribeToRoom(code);
+      } catch (err) {
+        console.error(err);
+        showToast('Error joining room.');
+      }
+    }
+
+    function subscribeToRoom(code) {
+      if (roomUnsubscribe) roomUnsubscribe();
+      if (offlineMode) {
+        renderState(localRoomState);
+        return;
+      }
+      roomUnsubscribe = onSnapshot(
+        getRoomDocRef(code),
+        (snap) => {
+          if (!snap.exists()) return;
+          const data = snap.data();
+          localRoomState = data;
+          renderState(data);
+          scheduleBotIfNeeded(data);
+        },
+        (err) => {
+          console.error('Room listener error:', err);
+          showToast('Connection interrupted. Reconnecting...');
+        }
+      );
+    }
+
+    async function fillSeatsWithBots() {
+      if (!localRoomState || localRoomState.hostId !== currentUser.uid) return;
+      const botNames = ['AI_Dragon', 'AI_Phoenix', 'AI_Tiger', 'AI_Turtle'];
+      const updatedPlayers = localRoomState.players.map((p, idx) => {
+        if (p) return p;
+        return {
+          seat: idx,
+          uid: `bot-${idx}-${Date.now()}`,
+          name: botNames[idx],
+          isBot: true,
+          totalScore: 0
+        };
+      });
+      await patchRoomState(currentRoomId, { players: updatedPlayers });
+    }
+
+    async function startRound(roundNum = 1, handicapSeat = null, previousWinnerSeat = null) {
+      if (!localRoomState) return;
+      const { hands, starterSeat, requiredFirstCardId } = dealNewRound(
+        localRoomState.players,
+        roundNum,
+        handicapSeat,
+        previousWinnerSeat
+      );
+
+      selectedCardIds.clear();
+
+      await patchRoomState(currentRoomId, {
+        status: 'playing',
+        roundNumber: roundNum,
+        handicapSeat,
+        hands: {
+          '0': hands[0],
+          '1': hands[1],
+          '2': hands[2],
+          '3': hands[3]
+        },
+        currentTurn: starterSeat,
+        lastPlay: null,
+        passCount: 0,
+        isFirstPlayOfRound: true,
+        requiredFirstCardId,
+        lastRoundSummary: null,
+        updatedAt: Date.now()
+      });
+    }
+
+    // --- Core Gameplay Actions (Play & Pass) ---
+    function getMySeat(state) {
+      if (!state || !currentUser) return 0;
+      const idx = state.players.findIndex(p => p && p.uid === currentUser.uid);
+      return idx !== -1 ? idx : 0;
+    }
+
+    async function submitMove(seat, chosenCards) {
+      const state = localRoomState;
+      if (!state || state.status !== 'playing' || state.currentTurn !== seat) return;
+
+      const evalResult = evaluateHand(chosenCards);
+      if (!evalResult) {
+        if (seat === getMySeat(state)) showToast('Invalid card combination!');
+        return;
+      }
+
+      // First play of Round 1 must include the lowest card (e.g., 3♦)
+      if (state.isFirstPlayOfRound && state.requiredFirstCardId) {
+        const hasReq = chosenCards.some(c => c.id === state.requiredFirstCardId);
+        if (!hasReq) {
+          if (seat === getMySeat(state)) {
+            showToast('Opening play in Round 1 must include the lowest starting card (3♦)!', 3000);
+          }
+          return;
+        }
+      }
+
+      // Last-Card Protection (頂大): If next player has 1 card left, playing a single requires your highest single card
+      if (chosenCards.length === 1) {
+        const reqBlockId = getRequiredBlockingSingleId(state, seat);
+        if (reqBlockId && chosenCards[0].id !== reqBlockId) {
+          if (seat === getMySeat(state)) {
+            showToast('頂大 Rule: Next player has 1 card left! You must play your highest single card or a multi-card combo.');
+          }
+          return;
+        }
+      }
+
+      // Must beat table hand if table is not clear
+      const tableEval = state.lastPlay ? state.lastPlay.eval : null;
+      if (!canBeat(evalResult, tableEval)) {
+        if (seat === getMySeat(state)) {
+          showToast('Your hand does not beat the current play!');
+        }
+        return;
+      }
+
+      // Remove played cards from player's hand
+      const chosenIds = new Set(chosenCards.map(c => c.id));
+      const remainingHand = state.hands[String(seat)].filter(c => !chosenIds.has(c.id));
+      const updatedHands = {
+        ...state.hands,
+        [String(seat)]: remainingHand
+      };
+
+      if (seat === getMySeat(state)) {
+        selectedCardIds.clear();
+      }
+
+      // Check if player emptied their hand -> WIN ROUND!
+      if (remainingHand.length === 0) {
+        await handleRoundVictory(state, seat, updatedHands, chosenCards, evalResult);
+        return;
+      }
+
+      const nextTurn = (seat + 1) % 4;
+      await patchRoomState(currentRoomId, {
+        hands: updatedHands,
+        currentTurn: nextTurn,
+        lastPlay: {
+          seat,
+          playerName: state.players[seat].name,
+          cards: chosenCards,
+          eval: evalResult
+        },
+        passCount: 0,
+        isFirstPlayOfRound: false,
+        updatedAt: Date.now()
+      });
+    }
+
+    async function submitPass(seat) {
+      const state = localRoomState;
+      if (!state || state.status !== 'playing' || state.currentTurn !== seat) return;
+      if (!state.lastPlay || state.lastPlay.seat === seat) {
+        if (seat === getMySeat(state)) showToast('You have control — you must lead a hand!');
+        return;
+      }
+
+      const newPassCount = state.passCount + 1;
+      const nextTurn = (seat + 1) % 4;
+
+      // If 3 consecutive players passed, lastPlay.seat regains control
+      if (newPassCount >= 3) {
+        await patchRoomState(currentRoomId, {
+          currentTurn: state.lastPlay.seat,
+          lastPlay: null,
+          passCount: 0,
+          updatedAt: Date.now()
+        });
+      } else {
+        await patchRoomState(currentRoomId, {
+          currentTurn: nextTurn,
+          passCount: newPassCount,
+          updatedAt: Date.now()
+        });
+      }
+    }
+
+    async function handleRoundVictory(state, winnerSeat, finalHands, winningCards, winningEval) {
+      const breakdowns = [];
+      let totalPenaltyPool = 0;
+
+      // Calculate individual 3-step penalties for all 4 players (winner has 0 penalty)
+      for (let s = 0; s < 4; s++) {
+        const hand = finalHands[String(s)];
+        const penaltyInfo = calculatePlayerPenalty(hand);
+        totalPenaltyPool += penaltyInfo.finalPenalty;
+        breakdowns.push({
+          seat: s,
+          name: state.players[s].name,
+          isWinner: s === winnerSeat,
+          hand,
+          ...penaltyInfo
+        });
+      }
+
+      // Pairwise settlement: Each player settles against every other player
+      // Net delta for player i = sum_{j != i} (penalty_j - penalty_i) = totalPenaltyPool - 4 * penalty_i
+      const pairwiseDeltas = breakdowns.map(b => totalPenaltyPool - 4 * b.finalPenalty);
+      const totalWinnerGain = pairwiseDeltas[winnerSeat];
+
+      // Determine biggest loser for next round's 15-card handicap
+      // Most cards left; tie-break by highest penalty score, then seat order
+      let maxCards = -1;
+      let maxPenalty = -1;
+      let nextHandicapSeat = null;
+
+      for (const b of breakdowns) {
+        if (b.isWinner) continue;
+        if (
+          b.cardsLeft > maxCards ||
+          (b.cardsLeft === maxCards && b.finalPenalty > maxPenalty)
+        ) {
+          maxCards = b.cardsLeft;
+          maxPenalty = b.finalPenalty;
+          nextHandicapSeat = b.seat;
+        }
+      }
+
+      // Update cumulative player scores using pairwise net deltas
+      const updatedPlayers = state.players.map((p, idx) => {
+        const delta = pairwiseDeltas[idx];
+        return {
+          ...p,
+          totalScore: (p.totalScore || 0) + delta
+        };
+      });
+
+      const roundSummary = {
+        roundNumber: state.roundNumber,
+        winnerSeat,
+        winnerName: state.players[winnerSeat].name,
+        totalWinnerGain,
+        nextHandicapSeat,
+        nextHandicapName: state.players[nextHandicapSeat].name,
+        nextHandicapCards: maxCards,
+        breakdowns: breakdowns.map((b, idx) => {
+          const vsDetails = breakdowns
+            .filter(other => other.seat !== b.seat)
+            .map(other => ({
+              otherSeat: other.seat,
+              otherName: other.name,
+              diff: other.finalPenalty - b.finalPenalty
+            }));
+          return {
+            ...b,
+            delta: pairwiseDeltas[idx],
+            vsDetails,
+            cumulativeAfter: updatedPlayers[b.seat].totalScore
+          };
+        }),
+        timestamp: Date.now()
+      };
+
+      const updatedHistory = [...(state.scoreHistory || []), roundSummary];
+
+      await patchRoomState(currentRoomId, {
+        status: 'round_end',
+        players: updatedPlayers,
+        hands: finalHands,
+        lastPlay: {
+          seat: winnerSeat,
+          playerName: state.players[winnerSeat].name,
+          cards: winningCards,
+          eval: winningEval
+        },
+        lastRoundSummary: roundSummary,
+        scoreHistory: updatedHistory,
+        updatedAt: Date.now()
+      });
+    }
+
+    // --- Smart AI Bot Engine (Host executes bot turns) ---
+    function scheduleBotIfNeeded(state) {
+      clearTimeout(botTimer);
+      if (!state || state.status !== 'playing') return;
+      if (state.hostId !== currentUser.uid) return; // Only room host drives bots
+
+      const activeSeat = state.currentTurn;
+      const activePlayer = state.players[activeSeat];
+      if (!activePlayer || !activePlayer.isBot) return;
+
+      botTimer = setTimeout(() => {
+        executeBotTurn(state, activeSeat);
+      }, 900);
+    }
+
+    function findBotMove(hand, tableEval, mustIncludeCardId, requiredBlockingSingleId = null) {
+      const sorted = sortCards(hand, 'rank');
+      const candidates = [];
+
+      // Generate candidate combinations (Singles, Pairs, Trips, and basic 5-card hands)
+      // 1. Singles (respecting 頂大 Last-Card Protection if active)
+      for (const c of sorted) {
+        if (!c.isJoker) {
+          if (requiredBlockingSingleId && c.id !== requiredBlockingSingleId) continue;
+          candidates.push([c]);
+        }
+      }
+
+      // 2. Pairs & Trips
+      for (let i = 0; i < sorted.length; i++) {
+        for (let j = i + 1; j < sorted.length; j++) {
+          candidates.push([sorted[i], sorted[j]]);
+          for (let k = j + 1; k < sorted.length; k++) {
+            candidates.push([sorted[i], sorted[j], sorted[k]]);
+          }
+        }
+      }
+
+      // 3. 5-card combinations (sampled cleanly for fast evaluation)
+      if (sorted.length >= 5) {
+        const limit = Math.min(sorted.length, 12);
+        for (let a = 0; a < limit - 4; a++) {
+          for (let b = a + 1; b < limit - 3; b++) {
+            for (let c = b + 1; c < limit - 2; c++) {
+              for (let d = c + 1; d < limit - 1; d++) {
+                for (let e = d + 1; e < limit; e++) {
+                  candidates.push([sorted[a], sorted[b], sorted[c], sorted[d], sorted[e]]);
+                }
+              }
+            }
+          }
+        }
+      }
+
+      let validMoves = [];
+      for (const combo of candidates) {
+        if (mustIncludeCardId && !combo.some(c => c.id === mustIncludeCardId)) continue;
+        const ev = evaluateHand(combo);
+        if (ev && canBeat(ev, tableEval)) {
+          validMoves.push({ combo, ev });
+        }
+      }
+
+      if (validMoves.length === 0) return null;
+
+      // Prefer playing more cards when leading, and lowest valid strength otherwise
+      validMoves.sort((a, b) => {
+        if (!tableEval && a.ev.count !== b.ev.count) {
+          return b.ev.count - a.ev.count; // Dump 5-card hands or pairs first when leading
+        }
+        if (a.ev.category !== b.ev.category) return a.ev.category - b.ev.category;
+        if (a.ev.primaryRank !== b.ev.primaryRank) return a.ev.primaryRank - b.ev.primaryRank;
+        return a.ev.primarySuit - b.ev.primarySuit;
+      });
+
+      return validMoves[0].combo;
+    }
+
+    async function executeBotTurn(state, seat) {
+      const hand = state.hands[String(seat)] || [];
+      const tableEval = state.lastPlay ? state.lastPlay.eval : null;
+      const mustInclude = state.isFirstPlayOfRound ? state.requiredFirstCardId : null;
+      const reqBlockSingleId = getRequiredBlockingSingleId(state, seat);
+
+      const chosen = findBotMove(hand, tableEval, mustInclude, reqBlockSingleId);
+      if (chosen) {
+        await submitMove(seat, chosen);
+      } else {
+        await submitPass(seat);
+      }
+    }
+
+    // --- UI Rendering ---
+    function createCardElement(card, isTable = false, isSelected = false) {
+      const el = document.createElement('div');
+      el.className = `playing-card ${isTable ? 'table-card' : ''} ${isSelected ? 'selected' : ''} ${card.isJoker ? 'joker-card-bg' : ''}`;
+
+      if (card.isJoker) {
+        const isRed = card.id === 'J1';
+        const colorClass = isRed ? 'text-rose-600' : 'text-slate-900';
+        el.innerHTML = `
+          <div class="flex flex-col items-start leading-none ${colorClass}">
+            <span class="font-black text-xs sm:text-sm tracking-tighter">JOKER</span>
+            <span class="text-[10px] font-bold">WILD</span>
+          </div>
+          <div class="text-center text-2xl sm:text-3xl my-auto">🃏</div>
+          <div class="flex justify-end leading-none ${colorClass}">
+            <span class="text-[10px] font-extrabold uppercase">3–2</span>
+          </div>
+        `;
+      } else {
+        const isRed = card.suit === 0 || card.suit === 2; // ♦ or ♥
+        const colorClass = isRed ? 'text-rose-600' : 'text-slate-900';
+        const rankStr = RANK_NAMES[card.rank];
+        const suitStr = SUIT_SYMBOLS[card.suit];
+
+        el.innerHTML = `
+          <div class="flex flex-col items-start leading-none ${colorClass}">
+            <span class="font-extrabold text-sm sm:text-base">${rankStr}</span>
+            <span class="text-xs sm:text-sm">${suitStr}</span>
+          </div>
+          <div class="text-center text-xl sm:text-2xl ${colorClass} my-auto">
+            ${suitStr}
+          </div>
+          <div class="flex flex-col items-end leading-none rotate-180 ${colorClass}">
+            <span class="font-extrabold text-xs sm:text-sm">${rankStr}</span>
+          </div>
+        `;
+      }
+      return el;
+    }
+
+    function renderState(state) {
+      if (!state) return;
+
+      // Update Header Badge
+      roomBadge.classList.remove('hidden');
+      roomBadge.classList.add('flex');
+      roomCodeDisplay.textContent = state.roomId;
+      historyBtn.classList.remove('hidden');
+      leaveRoomBtn.classList.remove('hidden');
+
+      if (state.status === 'waiting') {
+        lobbyView.classList.add('hidden');
+        gameView.classList.add('hidden');
+        document.getElementById('roundModal').classList.add('hidden');
+        waitingView.classList.remove('hidden');
+        renderWaitingRoom(state);
+      } else {
+        lobbyView.classList.add('hidden');
+        waitingView.classList.add('hidden');
+        gameView.classList.remove('hidden');
+        renderGameTable(state);
+
+        if (state.status === 'round_end' && state.lastRoundSummary) {
+          renderRoundModal(state);
+        } else {
+          document.getElementById('roundModal').classList.add('hidden');
+        }
+      }
+    }
+
+    function renderWaitingRoom(state) {
+      document.getElementById('waitingRoomCode').textContent = state.roomId;
+      const seatList = document.getElementById('seatList');
+      seatList.innerHTML = '';
+
+      let filledCount = 0;
+      state.players.forEach((p, idx) => {
+        const card = document.createElement('div');
+        if (p) {
+          filledCount++;
+          card.className = 'p-4 rounded-2xl bg-emerald-950/60 border border-emerald-400/30 flex items-center justify-between';
+          card.innerHTML = `
+            <div>
+              <div class="text-[11px] uppercase font-bold text-emerald-400">Seat ${idx + 1} ${p.isBot ? '• AI Bot' : ''}</div>
+              <div class="font-bold text-white text-base mt-0.5">${p.name} ${p.uid === currentUser.uid ? '(You)' : ''}</div>
+            </div>
+            <span class="w-3 h-3 rounded-full bg-emerald-400 shadow"></span>
+          `;
+        } else {
+          card.className = 'p-4 rounded-2xl bg-black/30 border border-dashed border-white/15 flex items-center justify-between';
+          card.innerHTML = `
+            <div>
+              <div class="text-[11px] uppercase font-bold text-slate-500">Seat ${idx + 1}</div>
+              <div class="text-slate-400 text-sm italic mt-0.5">Waiting for player...</div>
+            </div>
+            <span class="w-3 h-3 rounded-full bg-slate-700"></span>
+          `;
+        }
+        seatList.appendChild(card);
+      });
+
+      const isHost = state.hostId === currentUser.uid;
+      const fillBotsBtn = document.getElementById('fillBotsBtn');
+      const startGameBtn = document.getElementById('startGameBtn');
+
+      if (isHost && filledCount < 4) {
+        fillBotsBtn.classList.remove('hidden');
+      } else {
+        fillBotsBtn.classList.add('hidden');
+      }
+
+      if (isHost) {
+        startGameBtn.disabled = filledCount < 4;
+        startGameBtn.textContent = filledCount === 4
+          ? 'Start Round 1'
+          : `Start Round 1 (${filledCount}/4 Players)`;
+      } else {
+        startGameBtn.disabled = true;
+        startGameBtn.textContent = 'Waiting for Host to start...';
+      }
+    }
+
+    function renderGameTable(state) {
+      const mySeat = getMySeat(state);
+
+      // Top bar round & handicap status
+      document.getElementById('roundIndicator').textContent = `Round ${state.roundNumber}`;
+      if (state.roundNumber === 1 || state.handicapSeat === null) {
+        document.getElementById('handicapInfo').textContent = 'Round 1: 13 cards each (2 cards set aside)';
+      } else {
+        const loserName = state.players[state.handicapSeat]?.name || 'Loser';
+        document.getElementById('handicapInfo').textContent = `Handicap: ${loserName} dealt 15 cards • Others 13 cards`;
+      }
+
+      // Mini scoreboard
+      const scoreboard = document.getElementById('miniScoreboard');
+      scoreboard.innerHTML = state.players.map((p, idx) => {
+        const isHandicap = state.handicapSeat === idx;
+        return `
+          <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/5 border border-white/10">
+            <span class="font-semibold text-slate-200">${p.name}${isHandicap ? ' 🔥15' : ''}:</span>
+            <span class="font-mono font-bold ${p.totalScore >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${p.totalScore}</span>
+          </div>
+        `;
+      }).join('');
+
+      // Render Opponents relative to mySeat (Left = +1, Top = +2, Right = +3)
+      const relMap = [
+        { elId: 'seatLeft', offset: 1 },
+        { elId: 'seatTop', offset: 2 },
+        { elId: 'seatRight', offset: 3 }
+      ];
+
+      relMap.forEach(({ elId, offset }) => {
+        const seatIdx = (mySeat + offset) % 4;
+        const player = state.players[seatIdx];
+        const handCount = (state.hands[String(seatIdx)] || []).length;
+        const isActive = state.status === 'playing' && state.currentTurn === seatIdx;
+        const isHandicap = state.handicapSeat === seatIdx;
+        const container = document.getElementById(elId);
+
+        container.className = `flex flex-col items-center justify-center rounded-2xl p-2.5 sm:p-3 transition-all border ${
+          isActive
+            ? 'bg-amber-500/20 border-amber-400 shadow-lg shadow-amber-500/15 scale-[1.02]'
+            : 'bg-black/25 border-white/10'
+        }`;
+
+        container.innerHTML = `
+          <div class="flex items-center gap-1.5 mb-1.5">
+            <span class="font-bold text-xs sm:text-sm text-white truncate max-w-[95px] sm:max-w-[130px]">${player.name}</span>
+            ${isHandicap ? '<span class="px-1.5 py-0.5 rounded bg-rose-500/30 text-rose-200 text-[10px] font-bold">15</span>' : ''}
+            ${handCount === 1 ? '<span class="px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 text-[10px] font-black animate-bounce">LAST 1!</span>' : ''}
+          </div>
+          <div class="flex items-center gap-2">
+            <div class="card-back flex items-center justify-center font-extrabold text-white text-xs ${handCount === 1 ? 'ring-2 ring-amber-400' : ''}">
+              ${handCount}
+            </div>
+            <div class="text-left">
+              <div class="text-xs font-bold ${handCount === 1 ? 'text-amber-300' : 'text-emerald-300'}">${handCount} ${handCount === 1 ? 'card!' : 'cards'}</div>
+              <div class="text-[10px] ${isActive ? 'text-amber-300 font-bold animate-pulse' : 'text-slate-400'}">
+                ${isActive ? 'Thinking...' : 'Waiting'}
+              </div>
+            </div>
+          </div>
+        `;
+      });
+
+      // Center Table Area
+      const turnPlayer = state.players[state.currentTurn];
+      const isMyTurn = state.status === 'playing' && state.currentTurn === mySeat;
+      const turnBanner = document.getElementById('turnBanner');
+      const reqBlockId = isMyTurn ? getRequiredBlockingSingleId(state, mySeat) : null;
+
+      if (state.status === 'playing') {
+        if (isMyTurn && reqBlockId) {
+          const nextName = state.players[(mySeat + 1) % 4]?.name || 'Next player';
+          turnBanner.textContent = `⚠️ 頂大 RULE: ${nextName} has 1 card! Play highest single or multi-card combo`;
+          turnBanner.className = 'mb-2 px-4 py-1 rounded-full border text-xs sm:text-sm font-bold bg-rose-500/25 border-rose-400 text-rose-200';
+        } else {
+          turnBanner.textContent = isMyTurn
+            ? '⭐ YOUR TURN — Play cards or Pass'
+            : `⏳ Waiting for ${turnPlayer.name}'s move...`;
+          turnBanner.className = `mb-2 px-4 py-1 rounded-full border text-xs sm:text-sm font-bold ${
+            isMyTurn
+              ? 'bg-amber-500/25 border-amber-400 text-amber-200'
+              : 'bg-black/40 border-white/10 text-slate-300'
+          }`;
+        }
+      } else {
+        turnBanner.textContent = 'Round Finished';
+      }
+
+      const tableContainer = document.getElementById('tableCardsContainer');
+      const lastPlayedMeta = document.getElementById('lastPlayedMeta');
+      tableContainer.innerHTML = '';
+
+      if (state.lastPlay && state.lastPlay.cards && state.lastPlay.cards.length > 0) {
+        state.lastPlay.cards.forEach(c => {
+          tableContainer.appendChild(createCardElement(c, true, false));
+        });
+        lastPlayedMeta.textContent = `Played by ${state.lastPlay.playerName} • ${state.lastPlay.eval.categoryName} (Passes: ${state.passCount}/3)`;
+      } else {
+        tableContainer.innerHTML = `<span class="text-emerald-300/70 text-xs sm:text-sm italic">
+          ${state.isFirstPlayOfRound && state.requiredFirstCardId ? 'Round 1 Opening — Must include lowest starting card (3♦)' : 'Free Control — Lead any valid combination'}
+        </span>`;
+        lastPlayedMeta.textContent = '';
+      }
+
+      // Render My Hand
+      const rawMyHand = state.hands[String(mySeat)] || [];
+      const sortedMyHand = sortCards(rawMyHand, sortMode);
+      const myHandContainer = document.getElementById('myHandContainer');
+      myHandContainer.innerHTML = '';
+
+      const myPlayer = state.players[mySeat];
+      document.getElementById('mySeatBadge').textContent = `${myPlayer.name} (${sortedMyHand.length} cards)`;
+
+      sortedMyHand.forEach((card, idx) => {
+        const isSel = selectedCardIds.has(card.id);
+        const cardEl = createCardElement(card, false, isSel);
+        if (idx > 0) {
+          cardEl.style.marginLeft = window.innerWidth < 640 ? '-22px' : '-26px';
+        }
+        cardEl.addEventListener('click', () => {
+          if (selectedCardIds.has(card.id)) {
+            selectedCardIds.delete(card.id);
+          } else {
+            if (selectedCardIds.size >= 5) {
+              showToast('Maximum 5 cards per combination.');
+              return;
+            }
+            selectedCardIds.add(card.id);
+          }
+          renderGameTable(localRoomState);
+        });
+        myHandContainer.appendChild(cardEl);
+      });
+
+      updateActionButtons(state, sortedMyHand, isMyTurn);
+    }
+
+    function updateActionButtons(state, myHand, isMyTurn) {
+      const playBtn = document.getElementById('playBtn');
+      const passBtn = document.getElementById('passBtn');
+      const preview = document.getElementById('selectionPreview');
+
+      const chosenCards = myHand.filter(c => selectedCardIds.has(c.id));
+      const evalRes = evaluateHand(chosenCards);
+      const mySeat = getMySeat(state);
+      const reqBlockId = isMyTurn ? getRequiredBlockingSingleId(state, mySeat) : null;
+
+      if (chosenCards.length === 0) {
+        preview.textContent = reqBlockId
+          ? '⚠️ 頂大 Active: Play highest single or 2/3/5-card combo'
+          : 'Select 1, 2, 3, or 5 cards';
+        preview.className = `text-xs font-medium ${reqBlockId ? 'text-rose-300' : 'text-slate-400'}`;
+      } else if (!evalRes) {
+        preview.textContent = `${chosenCards.length} selected — Invalid combination`;
+        preview.className = 'text-xs text-rose-400 font-semibold';
+      } else if (chosenCards.length === 1 && reqBlockId && chosenCards[0].id !== reqBlockId) {
+        preview.textContent = '✗ Blocked by 頂大 (Must play highest single!)';
+        preview.className = 'text-xs text-rose-400 font-bold';
+      } else {
+        const tableEval = state.lastPlay ? state.lastPlay.eval : null;
+        const beats = canBeat(evalRes, tableEval);
+        preview.textContent = `${evalRes.categoryName} ${beats ? '✓ Ready' : '✗ Too low'}`;
+        preview.className = `text-xs font-bold ${beats ? 'text-emerald-400' : 'text-amber-400'}`;
+      }
+
+      if (!isMyTurn) {
+        playBtn.disabled = true;
+        passBtn.disabled = true;
+        return;
+      }
+
+      // Pass is allowed only if someone else currently holds the active play on the table
+      passBtn.disabled = !state.lastPlay || state.lastPlay.seat === mySeat;
+
+      // Play is allowed if valid combination, beats table, and satisfies opening & 頂大 rules
+      let canSubmit = Boolean(evalRes && canBeat(evalRes, state.lastPlay ? state.lastPlay.eval : null));
+      if (canSubmit && state.isFirstPlayOfRound && state.requiredFirstCardId) {
+        canSubmit = chosenCards.some(c => c.id === state.requiredFirstCardId);
+      }
+      if (canSubmit && chosenCards.length === 1 && reqBlockId) {
+        canSubmit = chosenCards[0].id === reqBlockId;
+      }
+      playBtn.disabled = !canSubmit;
+    }
+
+    function renderRoundModal(state) {
+      const summary = state.lastRoundSummary;
+      const modal = document.getElementById('roundModal');
+      modal.classList.remove('hidden');
+
+      document.getElementById('roundWinnerTitle').textContent = `🏆 ${summary.winnerName} Wins Round ${state.roundNumber}! (+${summary.totalWinnerGain} pts)`;
+      document.getElementById('nextHandicapNote').textContent =
+        `Next Round: ${summary.winnerName} leads freely • ${summary.nextHandicapName} (${summary.nextHandicapCards} cards left) gets 15 cards!`;
+
+      const list = document.getElementById('roundBreakdownList');
+      list.innerHTML = '';
+
+      summary.breakdowns.forEach(b => {
+        const row = document.createElement('div');
+        const netDelta = b.delta !== undefined ? b.delta : (b.isWinner ? summary.totalWinnerGain : -b.finalPenalty);
+        const netStr = `${netDelta > 0 ? '+' : ''}${netDelta} pts`;
+        const netColor = netDelta > 0 ? 'text-emerald-400' : netDelta < 0 ? 'text-rose-400' : 'text-slate-300';
+
+        row.className = `p-4 rounded-2xl border ${
+          b.isWinner
+            ? 'bg-emerald-950/60 border-emerald-400/40'
+            : 'bg-black/40 border-white/10'
+        }`;
+
+        const vsHtml = (b.vsDetails || []).map(v => {
+          const sign = v.diff > 0 ? '+' : '';
+          const cls = v.diff > 0 ? 'text-emerald-300' : v.diff < 0 ? 'text-rose-300' : 'text-slate-400';
+          return `<span class="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-[11px] font-mono ${cls}">vs ${v.otherName}: ${sign}${v.diff}</span>`;
+        }).join('');
+
+        if (b.isWinner) {
+          row.innerHTML = `
+            <div class="flex items-center justify-between">
+              <span class="font-extrabold text-emerald-300 text-base">${b.name} (Winner • 0 penalty)</span>
+              <span class="font-mono font-extrabold text-emerald-400 text-lg">${netStr}</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5 mt-2">${vsHtml}</div>
+          `;
+        } else {
+          const badges = [];
+          badges.push(`Penalty: ${b.cardsLeft} cards × ${b.baseRate} = ${b.baseScore}`);
+          if (b.twosCount > 0) badges.push(`Unplayed 2s: ${b.twosCount} (×${Math.pow(2, b.twosCount)})`);
+          if (b.jokersCount > 0) badges.push(`Unplayed Jokers: ${b.jokersCount} (×${Math.pow(2, b.jokersCount)})`);
+          if (b.powerHand) badges.push(`Natural ${b.powerHand} (Extra ×2)`);
+          badges.push(`Total Penalty: ${b.finalPenalty} pts`);
+
+          const leftoverLabels = b.hand.map(c => c.isJoker ? '🃏JOKER' : c.label).join(' ');
+
+          row.innerHTML = `
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-white text-base">${b.name}</span>
+              <span class="font-mono font-extrabold ${netColor} text-lg">${netStr}</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5 mt-2">
+              ${badges.map(tag => `<span class="px-2 py-0.5 rounded-md bg-white/10 text-[11px] text-amber-200">${tag}</span>`).join('')}
+            </div>
+            <div class="flex flex-wrap gap-1.5 mt-2">
+              ${vsHtml}
+            </div>
+            <div class="text-[11px] text-slate-400 mt-2 font-mono">
+              Leftover cards: ${leftoverLabels}
+            </div>
+          `;
+        }
+        list.appendChild(row);
+      });
+
+      const nextBtn = document.getElementById('nextRoundBtn');
+      const isHost = state.hostId === currentUser.uid;
+      nextBtn.disabled = !isHost;
+      nextBtn.textContent = isHost
+        ? `Start Round ${state.roundNumber + 1} (${summary.nextHandicapName} gets 15 cards)`
+        : 'Waiting for Host to deal next round...';
+    }
+
+    function renderScoreHistoryModal(state) {
+      const modal = document.getElementById('historyModal');
+      const standingsEl = document.getElementById('historyStandings');
+      const listEl = document.getElementById('historyList');
+      modal.classList.remove('hidden');
+
+      if (!state || !state.players) return;
+
+      // Render current cumulative standings sorted by score descending
+      const rankedPlayers = state.players
+        .filter(Boolean)
+        .sort((a, b) => (b.totalScore || 0) - (a.totalScore || 0));
+
+      standingsEl.innerHTML = rankedPlayers.map((p, rankIdx) => {
+        const score = p.totalScore || 0;
+        const scoreColor = score > 0 ? 'text-emerald-400' : score < 0 ? 'text-rose-400' : 'text-slate-300';
+        return `
+          <div class="p-3 rounded-2xl bg-black/40 border border-white/10">
+            <div class="flex items-center justify-between text-[11px] text-slate-400 font-semibold">
+              <span>#${rankIdx + 1} ${p.isBot ? '🤖' : '👤'}</span>
+              <span>Seat ${p.seat + 1}</span>
+            </div>
+            <div class="font-bold text-white text-sm truncate mt-0.5">${p.name}</div>
+            <div class="font-mono font-extrabold text-base mt-1 ${scoreColor}">
+              ${score > 0 ? '+' : ''}${score} pts
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Render round-by-round history (newest round first)
+      const history = [...(state.scoreHistory || [])].reverse();
+      if (history.length === 0) {
+        listEl.innerHTML = `
+          <div class="text-center py-10 px-4 rounded-2xl bg-black/30 border border-dashed border-white/10 text-slate-400 text-sm">
+            No completed rounds yet. Finish Round 1 to see the score history!
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = history.map((entry) => {
+        const rowsHtml = entry.breakdowns.map((b) => {
+          const delta = b.delta !== undefined ? b.delta : (b.isWinner ? entry.totalWinnerGain : -b.finalPenalty);
+          const deltaStr = `${delta > 0 ? '+' : ''}${delta}`;
+          const deltaClass = delta > 0 ? 'text-emerald-400' : delta < 0 ? 'text-rose-400' : 'text-slate-300';
+
+          let detailText = 'Winner (0 penalty)';
+          if (!b.isWinner) {
+            const tags = [`Penalty: ${b.finalPenalty} (${b.cardsLeft} cards ×${b.baseRate})`];
+            if (b.twosCount > 0) tags.push(`${b.twosCount}× "2"`);
+            if (b.jokersCount > 0) tags.push(`${b.jokersCount}× Joker`);
+            if (b.powerHand) tags.push(`Natural ${b.powerHand}`);
+            detailText = tags.join(' • ');
+          }
+
+          const vsLine = (b.vsDetails || [])
+            .map(v => `vs ${v.otherName}: ${v.diff > 0 ? '+' : ''}${v.diff}`)
+            .join(' | ');
+
+          return `
+            <div class="flex flex-wrap items-center justify-between gap-2 py-2 border-t border-white/5 text-xs">
+              <div class="flex flex-col">
+                <span class="font-bold ${b.isWinner ? 'text-emerald-300' : 'text-slate-200'}">
+                  ${b.isWinner ? '🏆 ' : ''}${b.name}
+                </span>
+                <span class="text-[11px] text-slate-400">${detailText}</span>
+                ${vsLine ? `<span class="text-[10px] font-mono text-slate-400/90 mt-0.5">${vsLine}</span>` : ''}
+              </div>
+              <div class="flex items-center gap-3 font-mono">
+                <span class="font-extrabold ${deltaClass}">${deltaStr}</span>
+                ${b.cumulativeAfter !== undefined
+                  ? `<span class="text-[11px] text-slate-400 bg-white/5 px-2 py-0.5 rounded">Total: ${b.cumulativeAfter > 0 ? '+' : ''}${b.cumulativeAfter}</span>`
+                  : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="p-4 rounded-2xl bg-black/40 border border-white/10">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-lg bg-amber-500/20 text-amber-300 font-bold text-xs">
+                  Round ${entry.roundNumber}
+                </span>
+                <span class="text-xs font-semibold text-emerald-300">
+                  Winner: ${entry.winnerName}
+                </span>
+              </div>
+              <span class="text-[11px] text-slate-400">
+                Next 15-card handicap: <strong class="text-amber-200">${entry.nextHandicapName}</strong> (${entry.nextHandicapCards} left)
+              </span>
+            </div>
+            <div>${rowsHtml}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function copyRoomCodeToClipboard() {
+      if (!currentRoomId) return;
+      const tempInput = document.createElement('input');
+      tempInput.value = currentRoomId;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+      showToast(`Room code ${currentRoomId} copied to clipboard!`);
+    }
+
+    // --- Event Listeners ---
+    document.getElementById('createRoomBtn').addEventListener('click', createRoom);
+    document.getElementById('joinRoomBtn').addEventListener('click', joinRoom);
+    document.getElementById('fillBotsBtn').addEventListener('click', fillSeatsWithBots);
+    document.getElementById('startGameBtn').addEventListener('click', () => startRound(1, null, null));
+
+    document.getElementById('sortRankBtn').addEventListener('click', () => {
+      sortMode = 'rank';
+      renderGameTable(localRoomState);
+    });
+
+    document.getElementById('sortSuitBtn').addEventListener('click', () => {
+      sortMode = 'suit';
+      renderGameTable(localRoomState);
+    });
+
+    document.getElementById('clearSelectBtn').addEventListener('click', () => {
+      selectedCardIds.clear();
+      renderGameTable(localRoomState);
+    });
+
+    document.getElementById('playBtn').addEventListener('click', () => {
+      if (!localRoomState) return;
+      const mySeat = getMySeat(localRoomState);
+      const myHand = localRoomState.hands[String(mySeat)] || [];
+      const chosen = myHand.filter(c => selectedCardIds.has(c.id));
+      submitMove(mySeat, chosen);
+    });
+
+    document.getElementById('passBtn').addEventListener('click', () => {
+      if (!localRoomState) return;
+      submitPass(getMySeat(localRoomState));
+    });
+
+    document.getElementById('nextRoundBtn').addEventListener('click', () => {
+      if (!localRoomState || !localRoomState.lastRoundSummary) return;
+      const summary = localRoomState.lastRoundSummary;
+      startRound(localRoomState.roundNumber + 1, summary.nextHandicapSeat, summary.winnerSeat);
+    });
+
+    document.getElementById('copyRoomBtn').addEventListener('click', copyRoomCodeToClipboard);
+    document.getElementById('copyInviteBtn').addEventListener('click', copyRoomCodeToClipboard);
+
+    document.getElementById('rulesBtn').addEventListener('click', () => {
+      document.getElementById('rulesModal').classList.remove('hidden');
+    });
+    document.getElementById('closeRulesBtn').addEventListener('click', () => {
+      document.getElementById('rulesModal').classList.add('hidden');
+    });
+
+    historyBtn.addEventListener('click', () => {
+      renderScoreHistoryModal(localRoomState);
+    });
+    document.getElementById('closeHistoryBtn').addEventListener('click', () => {
+      document.getElementById('historyModal').classList.add('hidden');
+    });
+
+    document.getElementById('leaveRoomBtn').addEventListener('click', () => {
+      if (roomUnsubscribe) roomUnsubscribe();
+      clearTimeout(botTimer);
+      currentRoomId = null;
+      localRoomState = null;
+      selectedCardIds.clear();
+      roomBadge.classList.add('hidden');
+      historyBtn.classList.add('hidden');
+      leaveRoomBtn.classList.add('hidden');
+      waitingView.classList.add('hidden');
+      gameView.classList.add('hidden');
+      document.getElementById('roundModal').classList.add('hidden');
+      document.getElementById('historyModal').classList.add('hidden');
+      lobbyView.classList.remove('hidden');
+    });
+  </script>
+</body>
+</html>
